@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ApplyTrack – Smart Job Application Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== Sidebar navigation ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="brand-mark">A</span> ApplyTrack</div>
+    <nav class="nav">
+      <button class="nav-link active" data-view="dashboard"><span>📊</span> Dashboard</button>
+      <button class="nav-link" data-view="applications"><span>📄</span> Applications</button>
+      <button class="nav-link" data-view="analytics"><span>📈</span> Analytics</button>
+    </nav>
+    <div class="sidebar-footer">
+      <p>Demo data</p>
+      <button class="side-btn" id="loadSampleBtn">Load sample data</button>
+      <button class="side-btn danger" id="clearAllBtn">Clear all data</button>
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- ===== Main area ===== -->
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="bell-wrap">
+        <button class="bell-btn" id="bellBtn" aria-label="Notifications">🔔<span class="bell-count" id="bellCount" hidden>0</span></button>
+        <div class="notif-panel" id="notifPanel" hidden>
+          <div class="notif-head"><strong>Notifications</strong><button class="link-btn" data-action="read-all">Mark all read</button></div>
+          <div class="permission-box" id="permissionBox"></div>
+          <ul class="notif-list" id="notifList"></ul>
+          <h3 class="notif-sub">Coming up (next 7 days)</h3>
+          <ul class="notif-list" id="comingUpList"></ul>
+        </div>
+      </div>
+      <button class="btn primary" id="addBtn">+ Add application</button>
+    </header>
+
+    <!-- Dashboard view -->
+    <section class="view active" id="view-dashboard">
+      <div class="stats">
+        <div class="stat"><span class="stat-icon" style="--c:#2563eb">📨</span><div><p>Total applications</p><strong id="statTotal">0</strong></div></div>
+        <div class="stat"><span class="stat-icon" style="--c:#7c3aed">🎤</span><div><p>Interviews</p><strong id="statInterview">0</strong></div></div>
+        <div class="stat"><span class="stat-icon" style="--c:#059669">🎉</span><div><p>Offers</p><strong id="statOffer">0</strong></div></div>
+        <div class="stat"><span class="stat-icon" style="--c:#dc2626">📭</span><div><p>Rejections</p><strong id="statReject">0</strong></div></div>
+      </div>
+
+      <div class="panel">
+        <h2>Upcoming deadlines</h2>
+        <ul class="deadline-list" id="deadlineList"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>Upcoming assessments &amp; interviews</h2>
+        <ul class="reminders" id="reminderList"></ul>
+      </div>
+    </section>
+
+    <!-- Applications view -->
+    <section class="view" id="view-applications">
+      <div class="toolbar">
+        <input type="search" id="searchInput" placeholder="Search by company or role…">
+        <select id="filterSelect"><option value="All">All statuses</option></select>
+        <select id="sortSelect">
+          <option value="latest">Latest application</option>
+          <option value="oldest">Oldest application</option>
+          <option value="deadline">Nearest deadline</option>
+          <option value="company">Company name</option>
+        </select>
+        <button class="btn" id="exportBtn">Export CSV</button>
+      </div>
+      <div class="panel table-panel">
+        <table>
+          <thead><tr><th>Company</th><th>Role</th><th>Location</th><th>Applied</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="appTableBody"></tbody>
+        </table>
+        <p class="empty" id="emptyMessage" hidden></p>
+      </div>
+    </section>
+
+    <!-- Analytics view -->
+    <section class="view" id="view-analytics">
+      <div class="panel analytics">
+        <div class="donut" id="donut"><div class="donut-hole"><strong id="donutTotal">0</strong><span>applications</span></div></div>
+        <div class="bars" id="statusBars"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Add / Edit modal ===== -->
+  <div class="modal-overlay" id="modal">
+    <form class="modal" id="appForm" novalidate>
+      <h2 id="modalTitle">Add application</h2>
+
+      <h3 class="form-section">Application</h3>
+      <label>Company
+        <input type="text" id="companyInput" placeholder="e.g. Johnson Controls">
+        <small class="error" id="companyError"></small>
+      </label>
+      <label>Job role
+        <input type="text" id="roleInput" placeholder="e.g. IT Intern">
+        <small class="error" id="roleError"></small>
+      </label>
+      <label>Location
+        <input type="text" id="locationInput" placeholder="e.g. Pune or Remote">
+        <small class="error" id="locationError"></small>
+      </label>
+      <div class="row">
+        <label>Status
+          <select id="statusInput"></select>
+        </label>
+        <label>Application date <span class="hint">(when you applied)</span>
+          <input type="date" id="dateInput">
+          <small class="error" id="dateError"></small>
+        </label>
+      </div>
+
+      <h3 class="form-section">Deadline &amp; reminders</h3>
+      <div class="row">
+        <label>Last date to apply
+          <input type="date" id="deadlineDateInput">
+          <small class="error" id="deadlineDateError"></small>
+        </label>
+        <label>Deadline time <span class="hint">(AM/PM)</span>
+          <input type="time" id="deadlineTimeInput">
+          <small class="error" id="deadlineTimeError"></small>
+        </label>
+      </div>
+      <label>Application link <span class="hint">(optional)</span>
+        <input type="text" id="applyLinkInput" placeholder="https://…">
+        <small class="error" id="applyLinkError"></small>
+      </label>
+      <div>
+        <p class="field-title">Remind me</p>
+        <div class="check-group">
+          <label class="check"><input type="checkbox" class="reminder-check" value="1440"> 1 day before</label>
+          <label class="check"><input type="checkbox" class="reminder-check" value="360"> 6 hours before</label>
+          <label class="check"><input type="checkbox" class="reminder-check" value="180"> 3 hours before</label>
+          <label class="check"><input type="checkbox" class="reminder-check" value="60"> 1 hour before</label>
+          <label class="check"><input type="checkbox" class="reminder-check" value="30"> 30 minutes before</label>
+        </div>
+      </div>
+
+      <h3 class="form-section">Assessment &amp; interview rounds</h3>
+      <ul class="round-list" id="roundList"></ul>
+      <div class="round-form">
+        <input type="text" id="roundNameInput" placeholder="Round name, e.g. Technical Interview">
+        <div class="row">
+          <input type="date" id="roundDateInput" aria-label="Round date">
+          <input type="time" id="roundTimeInput" aria-label="Round time">
+        </div>
+        <select id="roundModeInput" aria-label="Mode"><option>Online</option><option>Offline</option></select>
+        <input type="text" id="roundPlaceInput" placeholder="Meeting link (online) or venue (offline)">
+        <textarea id="roundPrepInput" placeholder="Preparation notes (optional)"></textarea>
+        <small class="error" id="roundError"></small>
+        <button type="button" class="btn" id="addRoundBtn">+ Add round</button>
+      </div>
+
+      <h3 class="form-section">Company &amp; notes</h3>
+      <label>Company logo URL <span class="hint">(optional – initials are shown if missing)</span>
+        <input type="text" id="logoInput" placeholder="https://…/logo.png">
+        <small class="error" id="logoError"></small>
+      </label>
+      <label>Eligibility criteria
+        <textarea id="eligibilityInput" placeholder="e.g. BE/BTech, 7.0+ CGPA, no active backlogs"></textarea>
+      </label>
+      <label>Recruiter information
+        <input type="text" id="recruiterInput" placeholder="Name, email or phone">
+      </label>
+      <label>Job description link
+        <input type="text" id="jdLinkInput" placeholder="https://…">
+        <small class="error" id="jdLinkError"></small>
+      </label>
+      <label>Personal notes
+        <textarea id="notesInput" placeholder="Anything you want to remember"></textarea>
+      </label>
+      <p class="hint">Logos are only visual identifiers and do not imply any partnership with these companies.</p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancelBtn">Cancel</button>
+        <button type="submit" class="btn primary" id="saveBtn">Save application</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===== Details modal (progress timeline, rounds, notes) ===== -->
+  <div class="modal-overlay" id="detailsModal"><div class="modal details" id="detailsBody"></div></div>
+
+  <div class="toast" id="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
