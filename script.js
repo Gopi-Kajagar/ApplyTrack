@@ -98,29 +98,6 @@ function escapeHtml(text) {
 }
 
 // ---------- 3. LocalStorage: load and save ----------
-function makeRound(name, hoursFromNow, mode, place, prep) {
-  const when = inHours(hoursFromNow);
-  return { id: Math.random(), name: name, date: when.date, time: when.time, mode: mode, place: place, prep: prep };
-}
-
-function getSampleApplications() {
-  const base = { applyLink: "", reminders: [], rounds: [], logoUrl: "", eligibility: "", recruiter: "", jdLink: "", notes: "" };
-  const deadline = (hours) => { const when = inHours(hours); return { deadlineDate: when.date, deadlineTime: when.time }; };
-  return [
-    { ...base, id: 1, company: "Johnson Controls", role: "IT Intern", location: "Pune", appliedDate: "", status: "Not Applied", ...deadline(26), reminders: [1440, 60], applyLink: "https://www.johnsoncontrols.com/careers", eligibility: "BE/BTech CSE/IT, 7.0+ CGPA", recruiter: "College placement officer", notes: "Shared on the placement WhatsApp group." },
-    { ...base, id: 2, company: "Accenture", role: "Associate Software Engineer", location: "Bengaluru", appliedDate: "", status: "Not Applied", ...deadline(2.5), reminders: [180, 60, 30] },
-    { ...base, id: 3, company: "PayPal", role: "Frontend Intern", location: "Chennai", appliedDate: "", status: "Not Applied", ...deadline(10), reminders: [360, 60] },
-    { ...base, id: 4, company: "Wipro", role: "Project Engineer", location: "Hyderabad", appliedDate: "", status: "Not Applied", ...deadline(-3), reminders: [60] },
-    { ...base, id: 5, company: "Google", role: "Software Engineer", location: "Bengaluru", appliedDate: dateFromToday(-12), status: "Technical Interview",
-      rounds: [makeRound("Online Assessment", -120, "Online", "", "Done"), makeRound("Technical Interview", 30, "Online", "https://meet.example.com/abc", "Revise DSA: trees, graphs, DP")] },
-    { ...base, id: 6, company: "Microsoft", role: "Frontend Developer", location: "Hyderabad", appliedDate: dateFromToday(-20), status: "Online Assessment",
-      rounds: [makeRound("Online Assessment", 50, "Online", "", "Practice JavaScript and CSS questions")] },
-    { ...base, id: 7, company: "Infosys", role: "Systems Engineer", location: "Mysuru", appliedDate: dateFromToday(-30), status: "Selected",
-      rounds: [makeRound("HR Interview", -200, "Offline", "Mysuru campus", "")] },
-    { ...base, id: 8, company: "Amazon", role: "Web Developer", location: "Chennai", appliedDate: dateFromToday(-25), status: "Rejected" }
-  ];
-}
-
 // NEW: make older saved data compatible with the new fields (migration)
 function normalizeApplication(raw) {
   const oldStatusNames = { Assessment: "Online Assessment", Interview: "Technical Interview" };
@@ -142,10 +119,10 @@ function normalizeApplication(raw) {
 function loadApplications() {
   const savedText = localStorage.getItem(STORAGE_KEY);
   if (savedText === null) {
-    // First visit ever: start with sample data so the demo looks alive
-    const samples = getSampleApplications();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
-    return samples;
+    // First visit ever: start with an EMPTY list so every user begins with their own data.
+    // (Sample data is now loaded only when the user clicks "Load sample data".)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+    return [];
   }
   try {
     return JSON.parse(savedText).map(normalizeApplication); // migrate old data if needed
@@ -471,14 +448,6 @@ function clearAllData() {
   showToast("All data cleared");
 }
 
-function loadSampleData() {
-  if (applications.length > 0 && !confirm("This replaces your current applications with sample data. Continue?")) return;
-  applications = getSampleApplications();
-  resetNotificationData();
-  saveApplications();
-  renderAll();
-  showToast("Sample data loaded");
-}
 
 // =========================================================
 // NEW FEATURES (ApplyTrack)
@@ -845,7 +814,6 @@ document.getElementById("appForm").addEventListener("submit", handleFormSubmit);
 document.getElementById("searchInput").addEventListener("input", renderTable);
 document.getElementById("filterSelect").addEventListener("change", renderTable);
 document.getElementById("clearAllBtn").addEventListener("click", clearAllData);
-document.getElementById("loadSampleBtn").addEventListener("click", loadSampleData);
 
 // Click on the dark area outside the form closes the modal; Escape key too
 modal.addEventListener("click", (event) => { if (event.target === modal) closeModal(); });
